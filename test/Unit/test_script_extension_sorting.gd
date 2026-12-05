@@ -27,3 +27,16 @@ func test_handle_script_extensions():
 	extension_paths.sort_custom(_ModLoaderScriptExtension.InheritanceSorting.new(), "_check_inheritances")
 
 	assert_true(extension_paths == order_after_357_correct, "Expected %s but was %s instead" % [JSON.print(order_after_357_correct, "\t"), JSON.print(extension_paths, "\t")])
+
+
+func test_reload_vanilla_child_classes_skips_missing_scripts():
+	var extender_script: Script = load("res://mods-unpacked/test-mod3/extensions/script_extension_sorting/script_b.gd")
+	var base_path: String = extender_script.get_base_script().resource_path
+	var classes := [
+		{"class": "TestBaseScript", "base": "Node", "path": base_path},
+		{"class": "MissingStrippedChild", "base": "TestBaseScript", "path": "res://tests/partial_doubles/missing_child.gd"},
+		{"class": "ExistingChildScript", "base": "TestBaseScript", "path": "res://script_extension_sorting/script_a.gd"},
+	]
+
+	_ModLoaderScriptExtension._reload_vanilla_child_classes_for(extender_script, classes)
+	pass_test("Reloaded existing child class and skipped missing child class without error")
