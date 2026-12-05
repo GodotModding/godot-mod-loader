@@ -138,12 +138,16 @@ static func apply_extension(extension_path: String) -> Script:
 # Reload all children classes of the vanilla class we just extended
 # Calling reload() the children of an extended class seems to allow them to be extended
 # e.g if B is a child class of A, reloading B after apply an extender of A allows extenders of B to properly extend B, taking A's extender(s) into account
-static func _reload_vanilla_child_classes_for(script: Script) -> void:
+static func _reload_vanilla_child_classes_for(script: Script, classes: Array = []) -> void:
 	if script == null:
 		return
+	var base_script: Script = script.get_base_script()
+	if base_script == null:
+		return
 	var current_child_classes := []
-	var actual_path: String = script.get_base_script().resource_path
-	var classes: Array = ProjectSettings.get_global_class_list()
+	var actual_path: String = base_script.resource_path
+	if classes.is_empty():
+		classes = ProjectSettings.get_global_class_list()
 
 	for _class in classes:
 		if _class.path == actual_path:
@@ -152,5 +156,13 @@ static func _reload_vanilla_child_classes_for(script: Script) -> void:
 
 	for _class in current_child_classes:
 		for child_class in classes:
-			if child_class.base == _class.get_class():
-				load(child_class.path).reload()
+			if child_class.base == _class["class"]:
+				if not ResourceLoader.exists(child_class.path):
+					ModLoaderLog.warning(
+						"Skipping reload of missing child class script '%s'." % [child_class.path],
+						LOG_NAME
+					)
+					continue
+				var child_script: Script = load(child_class.path)
+				if child_script != null:
+					child_script.reload()
