@@ -273,11 +273,17 @@ static func get_configs(mod_id: String) -> Dictionary:
 static func get_config(mod_id: String, config_name: String) -> ModConfig:
 	var configs := get_configs(mod_id)
 
-	if not configs.has(config_name):
-		ModLoaderLog.error("No config with name \"%s\" found for mod_id \"%s\" " % [config_name, mod_id], LOG_NAME)
-		return null
+	if configs.has(config_name):
+		return configs[config_name]
 
-	return configs[config_name]
+	# Older versions stored config names in lowercase, so saved profiles may still reference them.
+	if config_name == config_name.to_lower():
+		var matches := configs.keys().filter(func(key: String) -> bool: return key.to_lower() == config_name)
+		if matches.size() == 1:
+			return configs[matches[0]]
+
+	ModLoaderLog.error("No config with name \"%s\" found for mod_id \"%s\" " % [config_name, mod_id], LOG_NAME)
+	return null
 
 
 ## Checks whether a mod has a current configuration set.[br]
