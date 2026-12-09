@@ -527,7 +527,11 @@ static func get_return_type_string(return_data: Dictionary) -> String:
 	else:
 		type_base = get_type_name(return_data.type)
 
-	var type_hint: String = "" if return_data.hint_string.is_empty() else ("[%s]" % return_data.hint_string)
+	var hint_string: String = return_data.hint_string
+	if return_data.type == TYPE_DICTIONARY:
+		hint_string = hint_string.replace(";", ", ")
+
+	var type_hint := "" if hint_string.is_empty() else "[%s]" % hint_string
 
 	return "%s%s" % [type_base, type_hint]
 
