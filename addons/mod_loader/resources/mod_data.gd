@@ -106,11 +106,15 @@ func load_configs() -> void:
 	for config_file_path in config_file_paths:
 		_load_config(config_file_path)
 
-	# Set the current_config based on the user profile
-	if ModLoaderUserProfile.is_initialized() and ModLoaderConfig.has_current_config(dir_name):
-		current_config = ModLoaderConfig.get_current_config(dir_name)
-	else:
-		current_config = ModLoaderConfig.get_config(dir_name, ModLoaderConfig.DEFAULT_CONFIG_NAME)
+	var config_name := ModLoaderConfig.DEFAULT_CONFIG_NAME
+	var profile := ModLoaderUserProfile.get_current()
+	if profile:
+		var mod_entry: Dictionary = profile.mod_list.get(dir_name, {})
+		var saved_config_name = mod_entry.get("current_config", "")
+		if configs.has(saved_config_name):
+			config_name = saved_config_name
+
+	current_config = ModLoaderConfig.get_config(dir_name, config_name)
 
 
 # Create a new ModConfig instance for each Config JSON and add it to the configs dictionary.
