@@ -112,6 +112,13 @@ func test_process_script() -> void:
 	assert_eq(result_d, result_d_expected)
 
 
+func test_get_typed_dictionary_return_type() -> void:
+	var return_data := {"type": TYPE_DICTIONARY, "class_name": &"", "hint_string": "StringName;int"}
+	var return_type := _ModLoaderModHookPreProcessor.get_return_type_string(return_data)
+
+	assert_eq(return_type, "Dictionary[StringName, int]")
+
+
 func test_process_script_speed() -> void:
 	var hook_pre_processor := _ModLoaderModHookPreProcessor.new()
 	hook_pre_processor.process_begin()
