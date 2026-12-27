@@ -125,3 +125,63 @@ func test_process_script_speed() -> void:
 	print("Hook Processing took %s msec." % str(end_tick - start_tick))
 
 	assert_true((end_tick - start_tick) < 1000)
+
+
+func test_typed_dictionary_return_hook() -> void:
+	if Engine.get_version_info().hex < 0x040400:
+		pending("Typed dictionaries require Godot 4.4 or newer")
+		return
+
+	# Kept as source text so the test project still parses on Godot 4.3.
+	var source := """extends RefCounted
+
+class Big:
+	extends RefCounted
+
+func custom_value() -> Dictionary[StringName, Big]:
+	return {&"value": Big.new()}
+
+func integers() -> Dictionary[String, int]:
+	return {"value": 42}
+
+func plain() -> Dictionary:
+	return {"value": 42}
+
+func nodes() -> Array[Node]:
+	return []
+"""
+	var path := "user://mod_hook_typed_dictionary_596.gd"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	assert_not_null(file)
+	if file == null:
+		return
+	file.store_string(source)
+	file.close()
+
+	var processor := _ModLoaderModHookPreProcessor.new()
+	processor.process_begin()
+	var processed := processor.process_script(path)
+	DirAccess.remove_absolute(path)
+
+	assert_true(processed.contains("func custom_value() -> Dictionary[StringName, Big]:"))
+	assert_true(processed.contains("func integers() -> Dictionary[String, int]:"))
+	assert_true(processed.contains("func plain() -> Dictionary:"))
+	assert_true(processed.contains("func nodes() -> Array[Node]:"))
+	# Check the generated wrappers, not the renamed originals.
+	assert_false(processed.contains("Dictionary[StringName;"))
+	assert_false(processed.contains("Dictionary[String;"))
+
+	var generated := GDScript.new()
+	generated.source_code = processed
+	var error := generated.reload()
+	assert_eq(error, OK, "Generated typed dictionary wrappers must compile")
+	if error != OK:
+		return
+	var instance = generated.new()
+	assert_eq(instance.integers()["value"], 42)
+	assert_eq(instance.plain()["value"], 42)
+	assert_eq(instance.nodes(), [])
+	var output: Dictionary = instance.custom_value()
+	assert_eq(output.get_typed_key_builtin(), TYPE_STRING_NAME)
+	assert_not_null(output.get_typed_value_script(), "Keep the custom script's exact type")
+	assert_not_null(output[&"value"])

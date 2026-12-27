@@ -131,6 +131,14 @@ func process_script(path: String, enable_hook_check := false, method_mask: Array
 		if func_body_start_index == -1: # The function is malformed, opening ( was not closed by )
 			continue # Means invalid Script, should never happen
 
+		# Dictionary type hints use a semicolon separator and can lose script types.
+		# Keep the original declared type instead of rebuilding it from reflection.
+		if method.return.type == TYPE_DICTIONARY and not method.return.hint_string.is_empty():
+			var return_declaration := source_code.substr(closing_paren_index + 1, func_body_start_index - closing_paren_index - 2)
+			var arrow_index := return_declaration.find("->")
+			if arrow_index != -1:
+				type_string = return_declaration.substr(arrow_index + 2).strip_edges()
+
 		var func_body := match_method_body(method.name, func_body_start_index, source_code)
 		if not func_body: # No indented lines found
 			continue # Means invalid Script, should never happen
